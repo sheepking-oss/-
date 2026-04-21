@@ -112,39 +112,45 @@ class ChartPlotter:
         
         directions_rad = np.radians(directions)
         
-        direction_bins = np.arange(0, 360, 22.5)
+        direction_bin_edges = np.arange(0, 361, 22.5)
+        num_direction_bins = len(direction_bin_edges) - 1
+        
+        bin_centers_deg = direction_bin_edges[:-1] + 22.5 / 2
+        bin_centers_rad = np.radians(bin_centers_deg)
+        
         speed_bins = [0, 2, 4, 6, 8, 10, float('inf')]
         speed_labels = ['0-2', '2-4', '4-6', '6-8', '8-10', '>10']
         colors = ['#e0f7fa', '#80deea', '#26c6da', '#00acc1', '#00838f', '#006064']
         
         hist, _, _ = np.histogram2d(
             directions_rad, speeds,
-            bins=[np.radians(direction_bins), speed_bins]
+            bins=[np.radians(direction_bin_edges), speed_bins]
         )
         
-        num_dirs = len(direction_bins)
-        width = 2 * np.pi / num_dirs
+        width = 2 * np.pi / num_direction_bins
         
-        bottoms = np.zeros(num_dirs)
+        bottoms = np.zeros(num_direction_bins)
         for i in range(len(speed_bins) - 1):
             ax.bar(
-                np.radians(direction_bins),
+                bin_centers_rad,
                 hist[:, i],
                 width=width,
                 bottom=bottoms,
                 color=colors[i],
                 label=speed_labels[i],
-                alpha=0.8
+                alpha=0.8,
+                align='center'
             )
             bottoms += hist[:, i]
         
         ax.set_theta_direction(-1)
         ax.set_theta_offset(np.pi / 2)
         
-        direction_labels = ['北', '东北偏北', '东北', '东北偏东', '东', '东南偏东', '东南', '东南偏南',
-                           '南', '西南偏南', '西南', '西南偏西', '西', '西北偏西', '西北', '西北偏北']
-        ax.set_xticks(np.radians(direction_bins))
-        ax.set_xticklabels(direction_labels, fontsize=10)
+        tick_positions_deg = [0, 45, 90, 135, 180, 225, 270, 315]
+        tick_labels = ['北', '东北', '东', '东南', '南', '西南', '西', '西北']
+        
+        ax.set_xticks(np.radians(tick_positions_deg))
+        ax.set_xticklabels(tick_labels, fontsize=11, fontweight='bold')
         
         ax.set_yticklabels([])
         ax.set_title('风向玫瑰图', fontsize=14, fontweight='bold', pad=20)

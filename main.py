@@ -7,6 +7,7 @@ matplotlib.use('TkAgg')
 from datetime import datetime
 from typing import Optional, Dict, Any
 import threading
+import os
 
 from data_processor import DataProcessor
 from chart_plotter import ChartPlotter
@@ -275,7 +276,7 @@ class WeatherStationApp:
         
         if success:
             self._update_status(message)
-            self.file_label.config(text=f"文件: {file_path.split('/')[-1]}")
+            self.file_label.config(text=f"文件: {os.path.basename(file_path)}")
             self.current_filtered_df = None
             
             self._update_data_display()

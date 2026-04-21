@@ -30,20 +30,54 @@ class DataProcessor:
     
     def load_file(self, file_path: str) -> Tuple[bool, str]:
         try:
-            if file_path.endswith('.csv'):
-                self.df = pd.read_csv(file_path, encoding='utf-8-sig')
-            elif file_path.endswith(('.xlsx', '.xls')):
-                self.df = pd.read_excel(file_path)
+            file_path_lower = file_path.lower()
+            
+            if file_path_lower.endswith('.csv'):
+                try:
+                    self.df = pd.read_csv(file_path, encoding='utf-8-sig')
+                except UnicodeDecodeError:
+                    self.df = pd.read_csv(file_path, encoding='gbk')
+                except Exception as e:
+                    return False, f"读取 CSV 文件失败: {str(e)}"
+            
+            elif file_path_lower.endswith('.xlsx'):
+                try:
+                    self.df = pd.read_excel(file_path, engine='openpyxl')
+                except ImportError:
+                    return False, "缺少 openpyxl 库，请运行: pip install openpyxl"
+                except Exception as e:
+                    return False, f"读取 XLSX 文件失败: {str(e)}"
+            
+            elif file_path_lower.endswith('.xls'):
+                try:
+                    self.df = pd.read_excel(file_path, engine='xlrd')
+                except ImportError:
+                    try:
+                        self.df = pd.read_excel(file_path, engine='openpyxl')
+                    except Exception:
+                        return False, "缺少 xlrd 或 openpyxl 库，请运行: pip install xlrd openpyxl"
+                except Exception as e:
+                    return False, f"读取 XLS 文件失败: {str(e)}"
+            
             else:
                 return False, "不支持的文件格式，请使用 CSV 或 Excel 文件"
+            
+            if self.df is None or self.df.empty:
+                return False, "文件为空或无法读取数据"
             
             self._map_columns()
             self._process_data()
             self._detect_anomalies()
             
-            return True, "数据加载成功"
+            rows_count = len(self.df)
+            cols_count = len(self.df.columns)
+            
+            return True, f"数据加载成功，共 {rows_count} 行 {cols_count} 列"
+        
         except Exception as e:
-            return False, f"加载文件时出错: {str(e)}"
+            import traceback
+            error_details = traceback.format_exc()
+            return False, f"加载文件时出错: {str(e)}\n\n详细信息: {error_details}"
     
     def _map_columns(self):
         self.column_mapping = {}
